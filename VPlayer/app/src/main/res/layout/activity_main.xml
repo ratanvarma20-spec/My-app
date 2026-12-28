@@ -62,6 +62,18 @@
                 android:layout_width="wrap_content" android:layout_height="46dp"
                 android:minWidth="0dp" android:text="@string/browse"/>
         </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="14dp" android:orientation="horizontal">
+            <Button android:id="@+id/btn_library" style="@style/OrbitButton.Sample"
+                android:layout_width="0dp" android:layout_height="52dp" android:layout_marginEnd="6dp"
+                android:layout_weight="1" android:text="Media library"/>
+            <Button android:id="@+id/btn_streams" style="@style/OrbitButton.Sample"
+                android:layout_width="0dp" android:layout_height="52dp" android:layout_marginStart="6dp"
+                android:layout_weight="1" android:text="Streams &amp; playlists"/>
+        </LinearLayout>
+        <Button android:id="@+id/btn_engine" style="@style/OrbitButton.Secondary"
+            android:layout_width="match_parent" android:layout_height="48dp"
+            android:layout_marginTop="10dp" android:text="Playback engine: Media3"/>
         <LinearLayout android:id="@+id/recent_section" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginTop="26dp"
             android:orientation="vertical" android:visibility="gone">

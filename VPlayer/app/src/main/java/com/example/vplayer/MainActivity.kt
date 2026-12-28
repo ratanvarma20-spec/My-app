@@ -1,8 +1,8 @@
 package com.example.vplayer
 
-import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -21,6 +21,8 @@ class MainActivity : AppCompatActivity() {
         if (uri != null) play(uri)
     }
 
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -34,16 +36,35 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<Button>(R.id.btn_sample_mp4).setOnClickListener { play(Uri.parse(SAMPLE_MP4)) }
         findViewById<Button>(R.id.btn_sample_hls).setOnClickListener { play(Uri.parse(SAMPLE_HLS)) }
+        findViewById<Button>(R.id.btn_library).setOnClickListener { startActivity(Intent(this, MediaLibraryActivity::class.java)) }
+        findViewById<Button>(R.id.btn_streams).setOnClickListener { startActivity(Intent(this, StreamManagerActivity::class.java)) }
+        findViewById<Button>(R.id.btn_engine).setOnClickListener {
+            val next = PlaybackLauncher.toggleEngine(this)
+            updateEngineButton()
+            Toast.makeText(this, if (next == PlaybackLauncher.ENGINE_VLC) "VLC compatibility engine selected" else "Media3 engine selected", Toast.LENGTH_SHORT).show()
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         findViewById<Button>(R.id.btn_clear_history).setOnClickListener {
             RecentStore.clear(this)
             renderRecentItems()
         }
         renderRecentItems()
+        updateEngineButton()
     }
 
     override fun onResume() {
         super.onResume()
-        if (::recentContainer.isInitialized) renderRecentItems()
+        if (::recentContainer.isInitialized) {
+            renderRecentItems()
+            updateEngineButton()
+        }
+    }
+
+    private fun updateEngineButton() {
+        findViewById<Button>(R.id.btn_engine).text =
+            "Playback engine: " + if (PlaybackLauncher.engine(this) == PlaybackLauncher.ENGINE_VLC) "VLC" else "Media3"
     }
 
     private fun renderRecentItems() {
@@ -100,10 +121,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun play(uri: Uri) {
-        startActivity(Intent(this, PlayerActivity::class.java).apply {
-            data = uri
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        })
+        PlaybackLauncher.play(this, uri)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
