@@ -18,4 +18,5 @@
     <string name="footer">MADE FOR THE WAY YOU WATCH</string>
     <string name="enter_stream_url">Enter a stream URL</string>
     <string name="invalid_stream_url">Enter a valid HTTP, HTTPS or RTSP URL.</string>
+    <string name="playback_error">Can\'t play this media (%1$s).</string>
 </resources>
