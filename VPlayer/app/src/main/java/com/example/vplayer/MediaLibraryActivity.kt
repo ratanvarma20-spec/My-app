@@ -66,7 +66,7 @@ class MediaLibraryActivity : AppCompatActivity() {
         sortSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf("Newest", "Name A–Z", "Longest"))
         controls.addView(sortSpinner, LinearLayout.LayoutParams(0, dp(48), 1f))
         root.addView(controls)
-        list = ListView(this).apply { dividerHeight = dp(1); setBackgroundColor(getColor(R.color.orbit_background)) }
+        list = ListView(this).apply { divider = ColorDrawable(getColor(R.color.orbit_border)); dividerHeight = dp(1); setBackgroundColor(getColor(R.color.orbit_background)) }
         adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, mutableListOf())
         list.adapter = adapter
         root.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
