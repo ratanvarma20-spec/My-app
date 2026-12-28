@@ -33,6 +33,7 @@ class PlayerActivity : AppCompatActivity() {
     private var resumePlayWhenReady = true
     private var retries = 0
     private var resizeMode = 0
+    private var recordedCurrentItem = false
 
     private val subtitlePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) addExternalSubtitle(uri)
@@ -40,7 +41,17 @@ class PlayerActivity : AppCompatActivity() {
 
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(state: Int) {
-            if (state == Player.STATE_READY) retries = 0
+            if (state == Player.STATE_READY) {
+                retries = 0
+                if (!recordedCurrentItem) {
+                    intent.data?.let { uri ->
+                        val title = player?.mediaMetadata?.title?.toString()
+                            ?: uri.lastPathSegment ?: getString(R.string.app_name)
+                        RecentStore.add(this@PlayerActivity, uri, title)
+                    }
+                    recordedCurrentItem = true
+                }
+            }
         }
         override fun onMediaMetadataChanged(metadata: androidx.media3.common.MediaMetadata) {
             findViewById<TextView>(R.id.player_title).text =
@@ -115,6 +126,7 @@ class PlayerActivity : AppCompatActivity() {
         p.addListener(listener)
         playerView.player = p
         applyResizeMode()
+        recordedCurrentItem = false
         p.setMediaItem(MediaItem.fromUri(uri), resumePositionMs)
         p.playWhenReady = resumePlayWhenReady
         p.prepare()
