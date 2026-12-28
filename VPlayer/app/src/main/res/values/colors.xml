@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="orbit_background">#081321</color>
+    <color name="orbit_surface">#101D30</color>
+    <color name="orbit_surface_alt">#14243A</color>
+    <color name="orbit_teal">#37D6C2</color>
+    <color name="orbit_teal_deep">#20A995</color>
+    <color name="orbit_blue">#5288C7</color>
+    <color name="orbit_text">#E6EDF5</color>
+    <color name="orbit_text_secondary">#A8B4C7</color>
+    <color name="orbit_text_muted">#728198</color>
+    <color name="orbit_border">#293A52</color>
+    <color name="orbit_white">#FFFFFF</color>
+</resources>
