@@ -1,6 +1,11 @@
-name: Build APK
+name: Build Orbit APK
+
 on:
   push:
+    branches:
+      - main
+      - feature/orbit-eye-comfort-ui
+  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -8,7 +13,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: unzip -o VPlayer.zip
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -16,8 +20,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: "8.9"
-      - run: gradle -p VPlayer assembleDebug
-      - uses: actions/upload-artifact@v5
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK 35
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build debug APK
+        run: gradle -p VPlayer :app:assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v5
         with:
-          name: VPlayer-apk
+          name: Orbit-debug-apk
           path: VPlayer/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
