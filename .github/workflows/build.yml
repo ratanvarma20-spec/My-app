@@ -1,12 +1,14 @@
 name: Build Orbit APK
 
 on:
-  push:
+  pull_request:
     branches:
       - main
-      - feature/orbit-eye-comfort-ui
-  pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: orbit-android-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
