@@ -1,7 +1,11 @@
 package com.example.vplayer
 
+import android.content.ComponentName
+import android.graphics.Color
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.TextView
@@ -19,13 +23,18 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
 import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.MoreExecutors
 
 @UnstableApi
 class PlayerActivity : AppCompatActivity() {
-    private var player: ExoPlayer? = null
+    private var player: Player? = null
+    private var controllerFuture: ListenableFuture<MediaController>? = null
     private lateinit var playerView: PlayerView
     private lateinit var gestures: PlayerGestureController
     private lateinit var speedButton: Button
@@ -34,6 +43,7 @@ class PlayerActivity : AppCompatActivity() {
     private var retries = 0
     private var resizeMode = 0
     private var recordedCurrentItem = false
+    private var subtitleStyleIndex = 1
 
     private val subtitlePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) addExternalSubtitle(uri)
@@ -53,13 +63,16 @@ class PlayerActivity : AppCompatActivity() {
                 }
             }
         }
+
         override fun onMediaMetadataChanged(metadata: androidx.media3.common.MediaMetadata) {
             findViewById<TextView>(R.id.player_title).text =
                 metadata.title ?: intent.data?.lastPathSegment ?: getString(R.string.app_name)
         }
+
         override fun onPlaybackParametersChanged(parameters: androidx.media3.common.PlaybackParameters) {
             speedButton.text = "%.2g×".format(parameters.speed)
         }
+
         override fun onPlayerError(error: PlaybackException) {
             val p = player ?: return
             when {
@@ -93,8 +106,9 @@ class PlayerActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btn_back).setOnClickListener { finish() }
         findViewById<Button>(R.id.btn_audio).setOnClickListener { showTrackPicker(C.TRACK_TYPE_AUDIO) }
         findViewById<Button>(R.id.btn_subtitles).setOnClickListener { showTrackPicker(C.TRACK_TYPE_TEXT) }
+        findViewById<Button>(R.id.btn_subtitle_style).setOnClickListener { showSubtitleStylePicker() }
         findViewById<Button>(R.id.btn_external_subtitle).setOnClickListener {
-            subtitlePicker.launch(arrayOf("application/x-subrip", "text/*", "application/octet-stream"))
+            subtitlePicker.launch(arrayOf("application/x-subrip", "text/vtt", "text/*", "application/octet-stream"))
         }
         speedButton.setOnClickListener { showSpeedPicker() }
         findViewById<Button>(R.id.btn_fit).setOnClickListener { cycleResizeMode() }
@@ -102,46 +116,76 @@ class PlayerActivity : AppCompatActivity() {
             resumePositionMs = it.getLong(KEY_POSITION, C.TIME_UNSET)
             resumePlayWhenReady = it.getBoolean(KEY_PLAY, true)
             resizeMode = it.getInt(KEY_RESIZE, 0)
+            subtitleStyleIndex = it.getInt(KEY_SUBTITLE_STYLE, 1)
         }
         if (intent.data == null) finish()
     }
 
-    override fun onStart() { super.onStart(); initPlayer() }
-    override fun onStop() { releasePlayer(); super.onStop() }
-    override fun onDestroy() { gestures.detach(); super.onDestroy() }
+    override fun onStart() {
+        super.onStart()
+        connectController()
+    }
+
+    override fun onStop() {
+        releaseController()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        gestures.detach()
+        super.onDestroy()
+    }
 
     override fun onSaveInstanceState(outState: Bundle) {
         player?.let(::captureState)
         outState.putLong(KEY_POSITION, resumePositionMs)
         outState.putBoolean(KEY_PLAY, resumePlayWhenReady)
         outState.putInt(KEY_RESIZE, resizeMode)
+        outState.putInt(KEY_SUBTITLE_STYLE, subtitleStyleIndex)
         super.onSaveInstanceState(outState)
     }
 
-    private fun initPlayer() {
-        val uri = intent.data ?: return
-        if (player != null) return
-        val p = PlayerFactory.create(this)
-        player = p
-        p.addListener(listener)
-        playerView.player = p
-        applyResizeMode()
-        recordedCurrentItem = false
-        p.setMediaItem(MediaItem.fromUri(uri), resumePositionMs)
-        p.playWhenReady = resumePlayWhenReady
-        p.prepare()
+    private fun connectController() {
+        if (controllerFuture != null) return
+        val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
+        val future = MediaController.Builder(this, token).buildAsync()
+        controllerFuture = future
+        future.addListener({
+            val controller = runCatching { future.get() }.getOrNull() ?: return@addListener
+            if (isFinishing || isDestroyed) {
+                MediaController.releaseFuture(future)
+                return@addListener
+            }
+            player = controller
+            controller.addListener(listener)
+            playerView.player = controller
+            applyResizeMode()
+            val uri = intent.data ?: return@addListener
+            val existingUri = controller.currentMediaItem?.localConfiguration?.uri
+            if (existingUri != uri) {
+                recordedCurrentItem = false
+                controller.setMediaItem(MediaItem.fromUri(uri), resumePositionMs)
+                controller.prepare()
+                controller.playWhenReady = resumePlayWhenReady
+            } else {
+                recordedCurrentItem = true
+            }
+        }, MoreExecutors.directExecutor())
     }
 
-    private fun releasePlayer() {
-        val p = player ?: return
-        captureState(p)
-        p.removeListener(listener)
+    private fun releaseController() {
+        val future = controllerFuture ?: return
+        player?.let {
+            captureState(it)
+            it.removeListener(listener)
+        }
         playerView.player = null
         player = null
-        p.release()
+        controllerFuture = null
+        MediaController.releaseFuture(future)
     }
 
-    private fun captureState(p: ExoPlayer) {
+    private fun captureState(p: Player) {
         resumePositionMs = if (p.isCurrentMediaItemLive) C.TIME_UNSET else p.currentPosition
         resumePlayWhenReady = p.playWhenReady
     }
@@ -158,8 +202,8 @@ class PlayerActivity : AppCompatActivity() {
         p.currentTracks.groups.filter { it.type == type }.forEach { group ->
             for (i in 0 until group.length) {
                 val f = group.getTrackFormat(i)
-                val lang = f.language?.takeIf { it.isNotBlank() } ?: "Unknown language"
-                labels += f.label?.takeIf { it.isNotBlank() } ?: lang
+                val language = f.language?.takeIf { it.isNotBlank() } ?: "Unknown language"
+                labels += f.label?.takeIf { it.isNotBlank() } ?: language
                 actions += {
                     val b = p.trackSelectionParameters.buildUpon()
                     b.clearOverridesOfType(type)
@@ -176,24 +220,51 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun addExternalSubtitle(uri: Uri) {
-        val p = player ?: return
+        val extension = uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase()
+        if (extension in setOf("ass", "ssa")) {
+            Toast.makeText(this, "ASS/SSA subtitles are available with the VLC engine. Switch engines on the home screen.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val mime = when {
+            extension == "vtt" -> MimeTypes.TEXT_VTT
+            extension == "srt" -> MimeTypes.APPLICATION_SUBRIP
+            else -> contentResolver.getType(uri) ?: MimeTypes.APPLICATION_SUBRIP
+        }
         try {
             contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
         } catch (_: SecurityException) { }
-        val mime = contentResolver.getType(uri)
-            ?: if (uri.lastPathSegment?.endsWith(".vtt", true) == true) MimeTypes.TEXT_VTT
-            else MimeTypes.APPLICATION_SUBRIP
+        val p = player ?: return
         val subtitle = MediaItem.SubtitleConfiguration.Builder(uri)
             .setMimeType(mime).setLanguage("und").setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()
         val item = p.currentMediaItem ?: return
-        val position = p.currentPosition
-        val playing = p.playWhenReady
         val updated = item.buildUpon().setSubtitleConfigurations(
             item.localConfiguration?.subtitleConfigurations.orEmpty() + subtitle
         ).build()
+        val position = p.currentPosition
+        val playing = p.playWhenReady
         p.setMediaItem(updated, position)
         p.playWhenReady = playing
         p.prepare()
+    }
+
+    private fun showSubtitleStylePicker() {
+        val options = arrayOf("Small · white", "Medium · soft teal", "Large · warm yellow")
+        AlertDialog.Builder(this).setTitle("Subtitle appearance")
+            .setSingleChoiceItems(options, subtitleStyleIndex) { dialog, which ->
+                subtitleStyleIndex = which
+                val (size, color) = when (which) {
+                    0 -> 16f to Color.rgb(235, 240, 245)
+                    2 -> 26f to Color.rgb(255, 226, 130)
+                    else -> 21f to Color.rgb(190, 241, 235)
+                }
+                playerView.subtitleView?.apply {
+                    setApplyEmbeddedStyles(false)
+                    setStyle(CaptionStyleCompat(color, Color.TRANSPARENT, Color.TRANSPARENT,
+                        CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.BLACK, Typeface.DEFAULT))
+                    setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+                }
+                dialog.dismiss()
+            }.setNegativeButton("Cancel", null).show()
     }
 
     private fun showSpeedPicker() {
@@ -204,7 +275,8 @@ class PlayerActivity : AppCompatActivity() {
         } ?: 2
         AlertDialog.Builder(this).setTitle("Playback speed")
             .setSingleChoiceItems(labels, selected) { dialog, which ->
-                player?.setPlaybackSpeed(speeds[which]); dialog.dismiss()
+                player?.setPlaybackSpeed(speeds[which])
+                dialog.dismiss()
             }.setNegativeButton("Cancel", null).show()
     }
 
@@ -230,5 +302,6 @@ class PlayerActivity : AppCompatActivity() {
         const val KEY_POSITION = "position"
         const val KEY_PLAY = "play_when_ready"
         const val KEY_RESIZE = "resize_mode"
+        const val KEY_SUBTITLE_STYLE = "subtitle_style"
     }
 }
