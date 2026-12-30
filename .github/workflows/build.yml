@@ -1,3 +1,4 @@
+
 name: Build Orbit APK
 
 on:
@@ -15,13 +16,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+
+      - run: unzip -o chitra-update.zip
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
+
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: "8.14.4"
+
       - name: Install Android SDK packages
         shell: bash
         run: |
@@ -32,8 +38,10 @@ jobs:
           fi
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
       - name: Build debug APK
         run: gradle -p VPlayer :app:assembleDebug
+
       - name: Upload APK
         uses: actions/upload-artifact@v5
         with:
