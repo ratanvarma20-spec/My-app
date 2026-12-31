@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - run: unzip -o chitra-update.zip
+      - run: unzip -o "chitra-update (1).zip"
 
       - uses: actions/setup-java@v5
         with:
