@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - run: unzip -o "chitra-update (1).zip"
+       - run: unzip -o "$(ls chitra-v*.zip | sort -V | tail -1)"
 
       - uses: actions/setup-java@v5
         with:
