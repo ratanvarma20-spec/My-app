@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/orbit_background">
+<androidx.media3.ui.PlayerView android:id="@+id/player_view" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/orbit_background" app:resize_mode="fit" app:show_buffering="when_playing" app:show_timeout="3000" app:use_controller="true"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="top" android:gravity="center_vertical" android:orientation="horizontal" android:padding="12dp" android:background="#B0081321">
+<Button android:id="@+id/btn_back" style="@style/OrbitButton.Secondary" android:layout_width="46dp" android:layout_height="42dp" android:minWidth="0dp" android:text="‹" android:textSize="25sp"/>
+<TextView android:id="@+id/player_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:text="Now playing" android:textColor="@color/orbit_text" android:textSize="15sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold"/>
+<Button android:id="@+id/btn_audio" style="@style/OrbitButton.Secondary" android:layout_width="wrap_content" android:layout_height="42dp" android:minWidth="0dp" android:layout_marginStart="5dp" android:text="Audio"/>
+<Button android:id="@+id/btn_subtitle_style" style="@style/OrbitButton.Secondary" android:layout_width="wrap_content" android:layout_height="42dp" android:minWidth="0dp" android:layout_marginStart="5dp" android:text="CC style"/>
+<Button android:id="@+id/btn_subtitles" style="@style/OrbitButton.Secondary" android:layout_width="wrap_content" android:layout_height="42dp" android:minWidth="0dp" android:layout_marginStart="5dp" android:text="CC"/>
+</LinearLayout>
+<TextView android:id="@+id/feedback" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:background="@drawable/bg_feedback" android:elevation="8dp" android:padding="16dp" android:textColor="@color/orbit_text" android:textSize="20sp" android:textStyle="bold" android:visibility="gone"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="16dp" android:paddingTop="8dp" android:paddingEnd="16dp" android:paddingBottom="18dp" android:background="#B0081321">
+<Button android:id="@+id/btn_speed" style="@style/OrbitButton.Secondary" android:layout_width="wrap_content" android:layout_height="42dp" android:minWidth="0dp" android:text="1.0×"/>
+<Button android:id="@+id/btn_fit" style="@style/OrbitButton.Secondary" android:layout_width="wrap_content" android:layout_height="42dp" android:minWidth="0dp" android:layout_marginStart="8dp" android:text="Fit"/>
+<Button android:id="@+id/btn_external_subtitle" style="@style/OrbitButton.Secondary" android:layout_width="wrap_content" android:layout_height="42dp" android:minWidth="0dp" android:layout_marginStart="8dp" android:text="Load .SRT"/>
+</LinearLayout>
+</FrameLayout>

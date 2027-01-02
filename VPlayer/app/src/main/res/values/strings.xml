@@ -1,0 +1,12 @@
+<resources>
+<string name="app_name">Orbit</string><string name="tagline">Play · Stream · Enjoy</string><string name="android_player">ANDROID PLAYER</string>
+<string name="hero_title">Your media,\nyour way.</string><string name="hero_subtitle">A comfortable place for your videos, music and live streams.</string>
+<string name="stream_from_url">STREAM FROM A LINK</string><string name="url_helper">Paste a direct video URL or a supported live-stream address.</string>
+<string name="url_hint">https://example.com/video.m3u8</string><string name="play_stream">Play stream  →</string>
+<string name="play_from_device">Play from this device</string><string name="device_helper">Choose a video or audio file stored on your phone.</string><string name="browse">Browse files</string>
+<string name="recently_played">RECENTLY PLAYED</string><string name="clear">Clear</string><string name="try_a_sample">TRY A SAMPLE</string>
+<string name="sample_mp4">▶  Sample video</string><string name="sample_live">◉  HLS stream</string>
+<string name="support_note">Orbit supports progressive HTTP/HTTPS, HLS, DASH, SmoothStreaming and RTSP. Codec support depends on Android and the device hardware decoders. Some legacy formats, DRM and RTMP need additional support; no player can guarantee every codec or zero buffering.</string>
+<string name="footer">MADE FOR THE WAY YOU WATCH</string><string name="enter_stream_url">Enter a stream URL</string>
+<string name="invalid_stream_url">Enter a valid HTTP, HTTPS or RTSP URL.</string><string name="playback_error">Can\'t play this media (%1$s).</string>
+</resources>
